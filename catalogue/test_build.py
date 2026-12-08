@@ -45,6 +45,13 @@ class Merge(unittest.TestCase):
         _, rep = self.run_merge({"a": {"apps": {"x": both}}, "b": src(("y", {}))})
         self.assertEqual([a["id"] for a in rep["apps"]], ["y"])
 
+    def test_generated_values_are_dropped_and_a_lower_source_fills_in(self):
+        gen = compose("x").replace(b"x-casaos:", b"x-roqueos:\n  gerar:\n    APP_KEY: {}\nx-casaos:")
+        files, rep = self.run_merge({"a": {"apps": {"x": gen}}, "b": src(("x", {"image": "nginx:2"}))})
+        self.assertEqual(rep["dropped"][0]["reason"], "needs values generated at install (x-roqueos.gerar)")
+        self.assertEqual([a["source"] for a in rep["apps"]], ["b"])
+        self.assertIn(b"nginx:2", files["Apps/x/docker-compose.yml"])
+
     def test_unknown_image_verdict_keeps_the_app(self):
         _, rep = self.run_merge({"a": src(("x", {}))}, check=lambda ref: "unknown")
         self.assertEqual(len(rep["apps"]), 1)
