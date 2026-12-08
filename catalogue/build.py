@@ -76,6 +76,9 @@ def check_compose(raw):
             return None, f"service {s} has no image"
         if "network_mode" in svc and "networks" in svc:  # compose refuses it; AppManagement skips the app
             return None, f"service {s} declares network_mode and networks"
+    roque = doc.get("x-roqueos")
+    if isinstance(roque, dict) and roque.get("gerar"):  # values RoqueOS's own server generates; a box cannot yet
+        return None, "needs values generated at install (x-roqueos.gerar)"
     if not isinstance(doc.get("x-casaos"), dict):  # AppManagement tolerates a `main` that is no service key (AlbyHub)
         return None, "no x-casaos"
     return doc, None
@@ -231,7 +234,8 @@ The licence of a source covers its compose files, not the software they install.
 {rows}
 
 When two sources ship the same app id, the one higher in the table wins. An app is dropped when its compose
-file is invalid or a registry says one of its images does not exist.
+file is invalid, needs values generated at install that a box cannot generate yet, or a registry
+says one of its images does not exist.
 
 ## Duplicates resolved ({len(report['overridden'])})
 {dup}
