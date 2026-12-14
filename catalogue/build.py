@@ -180,7 +180,7 @@ def mark_tagline(raw, prefix):
     try:
         if _without_tagline(text) != _without_tagline(raw):
             return raw
-    except yaml.YAMLError:
+    except (yaml.YAMLError, RecursionError):  # a document that contains itself cannot be compared
         return raw
     return text.encode()
 

@@ -97,6 +97,8 @@ class Merge(unittest.TestCase):
                      "  title:\n    en_us: &t Hello\n  tagline:\n    en_us: *t\n"):
             raw = (head + body).encode()
             self.assertEqual(build.mark_tagline(raw, "[Old] "), raw)
+        loop = (head + "  tagline:\n    en_us: Hello\nx-loop: &l {self: *l}\n").encode()
+        self.assertEqual(build.mark_tagline(loop, "[Old] "), loop)
         utf16 = (head + "  tagline:\n    en_us: Hello\n").encode("utf-16")
         self.assertEqual(build.mark_tagline(utf16, "[Old] "), utf16)
 
