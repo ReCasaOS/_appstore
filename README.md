@@ -29,13 +29,13 @@ At the first build (2026-11-04): **320 apps** from 326 candidates.
 | 3 | [ReCasaOS/big-bear-casaos](https://github.com/ReCasaOS/big-bear-casaos) (fork of the dead bigbeartechworld store, stale since 2024-01) | MIT | 61 |
 
 The current count is in the `catalogue` branch's README and in the zip's `catalogue.json` (origin of every app, duplicates resolved, apps dropped and why); `LICENSES/` in the zip holds each source's licence.
-The licence of a source covers its compose files, not the software they install. App compose files are kept exactly as their source ships them, so icons and screenshots are still served from the source's own repository.
+The licence of a source covers its compose files, not the software they install. App compose files are kept as their source ships them, except for the taglines of a source with a `tagline_prefix` (Big Bear: "[Not updated since 2024]"), so icons and screenshots are still served from the source's own repository.
 
 Not used: `jborgwardt/appstore` is in Umbrel's format and carries no licence, so it can be neither merged as it is nor redistributed.
 
 ### Rules of the merge
 
-1. **Duplicates**: when two sources ship the same app id (the compose `name`, which is what the store keys on), the higher priority wins. The loser is listed in `catalogue.json`. Two apps that are the same software under different ids (`dockge` and `big-bear-dockge`) are both kept.
+1. **Duplicates**: when two sources ship the same app id (the compose `name`, which is what the store keys on), the higher priority wins. The loser is listed in `catalogue.json`. The same software under another id is only known where `catalogue/sources.json` lists it (`duplicates`: `big-bear-dockge` is `dockge`); it is dropped while the app it duplicates is there.
 2. **Invalid apps are dropped**: a compose file that does not parse, has no `name`, services, service images or `x-casaos` block, or an image that its registry says does not exist (`HEAD` on the manifest, anonymous; a network error keeps the app). A dropped candidate lets a lower-priority copy of the same id take its place. The first build dropped `ragflow` and `weknora` for that reason: the `minio/minio` image they need is gone from Docker Hub and quay.
 3. **A dead source does not empty the store**: if a source cannot be downloaded, its apps are carried over from the last published catalogue.
 4. **A shrinking catalogue is not published**: the run fails, and `catalogue` stays as it was, if the merge has fewer than 250 apps or fewer than 90 % of the published count.

@@ -15,6 +15,34 @@
     "id": "bigbear",
     "name": "Big Bear CasaOS (ReCasaOS fork)",
     "url": "https://github.com/ReCasaOS/big-bear-casaos",
-    "licence": "MIT"
+    "licence": "MIT",
+    "tagline_prefix": "[Not updated since 2024] ",
+    "duplicates": {
+      "big-bear-2fauth": "2fauth",
+      "big-bear-actual-server": "actualbudget",
+      "big-bear-baserow": "baserow",
+      "big-bear-cadvisor": "cadvisor",
+      "big-bear-dashdot": "dashdot",
+      "big-bear-dockge": "dockge",
+      "big-bear-dozzle": "dozzle",
+      "big-bear-glances": "glances",
+      "big-bear-home-assistant": "homeassistant",
+      "big-bear-homepage": "homepage",
+      "big-bear-immich": "immich",
+      "big-bear-it-tools": "it-tools",
+      "big-bear-jellyseerr": "jellyseerr",
+      "big-bear-mailpit": "mailpit",
+      "big-bear-myspeed": "myspeed",
+      "big-bear-n8n": "n8n",
+      "big-bear-nextcloud": "nextcloud",
+      "big-bear-node-red": "node-red",
+      "big-bear-ntfy": "ntfy",
+      "big-bear-octoprint": "octoprint",
+      "big-bear-phpmyadmin": "phpmyadmin",
+      "big-bear-pihole": "pihole",
+      "big-bear-pingvin-share": "pingvin-share",
+      "big-bear-romm": "romm",
+      "big-bear-uptime-kuma": "uptimekuma"
+    }
   }
 ]
