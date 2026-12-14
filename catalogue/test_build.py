@@ -70,6 +70,27 @@ class Merge(unittest.TestCase):
             self.run_merge({"a": src(*[(f"p{i}", {}) for i in range(8)])}, prev)  # 8 < 90% of 10, and `a` is fetched
         self.run_merge({"a": src(*[(f"p{i}", {}) for i in range(9)])}, prev)  # 9 is fine
 
+    def test_duplicate_under_another_id_is_dropped_while_its_twin_is_there(self):
+        sources = [SOURCES[0], {**SOURCES[1], "duplicates": {"old-x": "x"}}]
+        _, rep = build.merge(sources, {"a": src(("x", {})), "b": src(("old-x", {}), ("y", {}))}, None, ok, min_apps=1)
+        self.assertEqual([a["id"] for a in rep["apps"]], ["x", "y"])
+        self.assertEqual(rep["dropped"][0]["reason"], "same software as x")
+        _, rep = build.merge(sources, {"a": src(("z", {})), "b": src(("old-x", {}))}, None, ok, min_apps=1)
+        self.assertEqual([a["id"] for a in rep["apps"]], ["old-x", "z"])
+
+    def test_tagline_of_a_source_no_longer_updated_says_so_once(self):
+        raw = (b"name: x # kept\nservices:\n  x:\n    image: nginx:1\nx-casaos:\n  tagline:\n"
+               b"    en_us: A thing\n    fr_fr: >-\n      Un\n      truc\n    zh_cn: |\n      block\n  main: x\n")
+        once = build.mark_tagline(raw, "[Old] ")
+        doc = build.yaml.safe_load(once)
+        self.assertEqual(doc["x-casaos"]["tagline"], {"en_us": "[Old] A thing", "fr_fr": "[Old] Un truc", "zh_cn": "[Old] block\n"})
+        self.assertEqual(doc["x-casaos"]["main"], "x")
+        self.assertIn(b"name: x # kept", once)
+        self.assertEqual(build.mark_tagline(once, "[Old] "), once)
+        sources = [{**SOURCES[0], "tagline_prefix": "[Old] "}]
+        files, _ = build.merge(sources, {"a": {"apps": {"x": raw}}}, None, ok, min_apps=1)
+        self.assertEqual(files["Apps/x/docker-compose.yml"], once)
+
     def test_floor_is_refused(self):
         with self.assertRaises(build.Refused):
             self.run_merge({"a": src(("x", {}))}, min_apps=2)

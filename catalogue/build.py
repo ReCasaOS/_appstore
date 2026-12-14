@@ -154,6 +154,22 @@ def dump(obj):
     return (json.dumps(obj, indent=2, ensure_ascii=False, sort_keys=True) + "\n").encode()
 
 
+def mark_tagline(raw, prefix):
+    """The compose file with `prefix` before each x-casaos tagline; every other byte as it was."""
+    text = raw.decode("utf8")
+    node = yaml.compose(text)
+    for key in ("x-casaos", "tagline"):
+        node = next((v for k, v in getattr(node, "value", []) if k.value == key), None)
+    if not isinstance(node, yaml.MappingNode):
+        return raw
+    spans = {(v.start_mark.index, v.end_mark.index): v.value for _, v in node.value if isinstance(v, yaml.ScalarNode)}
+    for (start, end), value in sorted(spans.items(), reverse=True):
+        if not value.startswith(prefix):
+            old = text[start:end]  # a block scalar ends after its newline: keep that whitespace
+            text = text[:start] + json.dumps(prefix + value, ensure_ascii=False) + old[len(old.rstrip()):] + text[end:]
+    return text.encode()
+
+
 def merge(sources, loaded, previous, check_image, min_ratio=0.9, min_apps=250):
     """-> (files {path: bytes}, report). `loaded` {source id: find_apps() result or None}; `previous` the last
     published catalogue as {"manifest": dict, "files": {path: bytes}} or None."""
@@ -185,11 +201,16 @@ def merge(sources, loaded, previous, check_image, min_ratio=0.9, min_apps=250):
     apps, overridden = {}, {}
     for src, doc, raw in parsed:
         bad = [r for r in (s["image"] for s in doc["services"].values()) if verdict[r] in ("missing", "invalid")]
-        if doc["name"] in apps:
+        twin = src.get("duplicates", {}).get(doc["name"])
+        if twin in apps:  # the same software from a source above, under another id; kept if that one goes
+            dropped.append({"id": doc["name"], "source": src["id"], "reason": f"same software as {twin}"})
+        elif doc["name"] in apps:
             overridden.setdefault(doc["name"], []).append(src["id"])
         elif bad:  # a lower-priority source may still supply a working copy of the same id
             dropped.append({"id": doc["name"], "source": src["id"], "reason": "image " + ", ".join(bad)})
         else:
+            if "tagline_prefix" in src:
+                raw = mark_tagline(raw, src["tagline_prefix"])
             apps[doc["name"]] = {"source": src["id"], "raw": raw, "category": doc["x-casaos"].get("category")}
 
     prev_count = len(prev_apps)
@@ -225,7 +246,8 @@ def readme(report):
     return f"""# ReCasaOS app catalogue
 
 **{len(report['apps'])} apps**, merged from the sources below by `catalogue/build.py` and rebuilt every night.
-`store/recasaos.zip` is the store a ReCasaOS box fetches. Apps keep their upstream compose file unchanged;
+`store/recasaos.zip` is the store a ReCasaOS box fetches. Apps keep their upstream compose file unchanged,
+except that the tagline of an app from a source no longer updated says so;
 `catalogue.json` records the origin of each one and `LICENSES/` holds each source's licence text.
 The licence of a source covers its compose files, not the software they install.
 
@@ -235,7 +257,7 @@ The licence of a source covers its compose files, not the software they install.
 
 When two sources ship the same app id, the one higher in the table wins. An app is dropped when its compose
 file is invalid, needs values generated at install that a box cannot generate yet, or a registry
-says one of its images does not exist.
+says one of its images does not exist, or a source above has the same software.
 
 ## Duplicates resolved ({len(report['overridden'])})
 {dup}
