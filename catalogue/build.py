@@ -154,9 +154,19 @@ def dump(obj):
     return (json.dumps(obj, indent=2, ensure_ascii=False, sort_keys=True) + "\n").encode()
 
 
+def _without_tagline(text):
+    doc = yaml.safe_load(text)
+    doc["x-casaos"].pop("tagline", None)
+    return doc
+
+
 def mark_tagline(raw, prefix):
-    """The compose file with `prefix` before each x-casaos tagline; every other byte as it was."""
-    text = raw.decode("utf8")
+    """The compose file with `prefix` before each x-casaos tagline; every other byte as it was.
+    A file this cannot do safely (not UTF-8, an anchor or alias on a tagline) is returned unmarked."""
+    try:
+        text = raw.decode("utf8")
+    except UnicodeDecodeError:
+        return raw
     node = yaml.compose(text)
     for key in ("x-casaos", "tagline"):
         node = next((v for k, v in getattr(node, "value", []) if k.value == key), None)
@@ -167,6 +177,11 @@ def mark_tagline(raw, prefix):
         if not value.startswith(prefix):
             old = text[start:end]  # a block scalar ends after its newline: keep that whitespace
             text = text[:start] + json.dumps(prefix + value, ensure_ascii=False) + old[len(old.rstrip()):] + text[end:]
+    try:
+        if _without_tagline(text) != _without_tagline(raw):
+            return raw
+    except yaml.YAMLError:
+        return raw
     return text.encode()
 
 

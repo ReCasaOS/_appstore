@@ -91,6 +91,15 @@ class Merge(unittest.TestCase):
         files, _ = build.merge(sources, {"a": {"apps": {"x": raw}}}, None, ok, min_apps=1)
         self.assertEqual(files["Apps/x/docker-compose.yml"], once)
 
+    def test_a_tagline_that_cannot_be_marked_safely_is_left_alone(self):
+        head = "name: x\nservices:\n  x:\n    image: nginx:1\nx-casaos:\n"
+        for body in ("  tagline:\n    en_us: &t Hello\n  title:\n    en_us: *t\n",
+                     "  title:\n    en_us: &t Hello\n  tagline:\n    en_us: *t\n"):
+            raw = (head + body).encode()
+            self.assertEqual(build.mark_tagline(raw, "[Old] "), raw)
+        utf16 = (head + "  tagline:\n    en_us: Hello\n").encode("utf-16")
+        self.assertEqual(build.mark_tagline(utf16, "[Old] "), utf16)
+
     def test_floor_is_refused(self):
         with self.assertRaises(build.Refused):
             self.run_merge({"a": src(("x", {}))}, min_apps=2)
