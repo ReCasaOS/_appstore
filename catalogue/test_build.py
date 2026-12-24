@@ -116,6 +116,12 @@ class Merge(unittest.TestCase):
 
 
 class Pieces(unittest.TestCase):
+    def test_our_own_apps_are_valid(self):  # the merge would only drop a broken one
+        for name, raw in build.find_apps(build.HERE / "recasaos")["apps"].items():
+            doc, err = build.check_compose(raw)
+            self.assertIsNone(err, name)
+            self.assertEqual(doc["name"], name)
+
     def test_parse_image(self):
         self.assertEqual(build.parse_image("nginx"), ("registry-1.docker.io", "library/nginx", "latest"))
         self.assertEqual(build.parse_image("ghcr.io/o/r:1.2"), ("ghcr.io", "o/r", "1.2"))

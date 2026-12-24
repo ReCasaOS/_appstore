@@ -1,5 +1,11 @@
 [
   {
+    "id": "recasaos",
+    "name": "ReCasaOS",
+    "url": "https://github.com/ReCasaOS/_appstore/tree/sync/catalogue/recasaos",
+    "licence": "Apache-2.0"
+  },
+  {
     "id": "icewhale",
     "name": "IceWhaleTech CasaOS-AppStore",
     "url": "https://github.com/IceWhaleTech/CasaOS-AppStore",
