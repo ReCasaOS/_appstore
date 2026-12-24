@@ -1,7 +1,7 @@
 name: catalogue
 
-# The ReCasaOS app catalogue: IceWhale's store, the RoqueOS list and the Big Bear
-# fork merged into one CasaOS store (catalogue/build.py, documented in README.md).
+# The ReCasaOS app catalogue: our own apps (catalogue/recasaos), IceWhale's store, the
+# RoqueOS list and the Big Bear fork merged into one CasaOS store (catalogue/build.py, documented in README.md).
 # The result is one commit on the `catalogue` branch, remade only when the zip
 # changes, served at
 #
@@ -59,7 +59,7 @@ jobs:
       - name: Merge
         run: |
           python catalogue/build.py --check-images --previous prev.zip \
-            --src icewhale=src/icewhale --src roqueos=src/roqueos --src bigbear=src/bigbear \
+            --src recasaos=catalogue/recasaos --src icewhale=src/icewhale --src roqueos=src/roqueos --src bigbear=src/bigbear \
             --out out/store/recasaos.zip --readme out/README.md
 
       - name: Publish

@@ -10,7 +10,7 @@ This repository builds and serves the app catalogue of ReCasaOS, so that a box d
 
 | Branch | Holds |
 |---|---|
-| `sync` (default) | the workflows and `catalogue/build.py`; nothing else |
+| `sync` (default) | the workflows, `catalogue/build.py` and our own apps; nothing else |
 | `catalogue` | **the ReCasaOS catalogue**: `store/recasaos.zip`, the merged store a box fetches, and a README with the app count of the last build |
 | `main` | a byte-for-byte nightly copy of IceWhale's `store/main.zip`, the fallback of boxes that still name IceWhale's URL |
 
@@ -24,9 +24,10 @@ At the first build (2026-11-04): **320 apps** from 326 candidates.
 
 | Priority | Source | Licence | Apps kept |
 |---|---|---|---|
-| 1 | [IceWhaleTech/CasaOS-AppStore](https://github.com/IceWhaleTech/CasaOS-AppStore) (official) | Apache-2.0 | 179 |
-| 2 | [roqueribeiro/roqueos-containers-list](https://github.com/roqueribeiro/roqueos-containers-list) | MIT | 80 |
-| 3 | [ReCasaOS/big-bear-casaos](https://github.com/ReCasaOS/big-bear-casaos) (fork of the dead bigbeartechworld store, stale since 2024-01) | MIT | 61 |
+| 1 | [ReCasaOS](catalogue/recasaos) (our own, added after the first build) | Apache-2.0 | |
+| 2 | [IceWhaleTech/CasaOS-AppStore](https://github.com/IceWhaleTech/CasaOS-AppStore) (official) | Apache-2.0 | 179 |
+| 3 | [roqueribeiro/roqueos-containers-list](https://github.com/roqueribeiro/roqueos-containers-list) | MIT | 80 |
+| 4 | [ReCasaOS/big-bear-casaos](https://github.com/ReCasaOS/big-bear-casaos) (fork of the dead bigbeartechworld store, stale since 2024-01) | MIT | 61 |
 
 The current count is in the `catalogue` branch's README and in the zip's `catalogue.json` (origin of every app, duplicates resolved, apps dropped and why); `LICENSES/` in the zip holds each source's licence.
 The licence of a source covers its compose files, not the software they install. App compose files are kept as their source ships them, except for the taglines of a source with a `tagline_prefix` (Big Bear: "[Not updated since 2024]"), so icons and screenshots are still served from the source's own repository.
@@ -41,6 +42,6 @@ Not used: `jborgwardt/appstore` is in Umbrel's format and carries no licence, so
 4. **A shrinking catalogue is not published**: the run fails, and `catalogue` stays as it was, if the merge has fewer than 250 apps or fewer than 90 % of the published count.
 5. **Same bytes, no commit**: the zip is deterministic, so an unchanged catalogue does not touch the branch.
 
-Run `python catalogue/test_build.py` for the tests; `python catalogue/build.py --help` for a local build. Adding a source is an entry in `catalogue/sources.json`, its licence text in `catalogue/licenses/<id>.txt`, and a fetch line in `.github/workflows/catalogue.yml`.
+Run `python catalogue/test_build.py` for the tests; `python catalogue/build.py --help` for a local build. Adding an app of ours is one `catalogue/recasaos/Apps/<id>/docker-compose.yml`. Adding a source is an entry in `catalogue/sources.json`, its licence text in `catalogue/licenses/<id>.txt`, and a fetch line in `.github/workflows/catalogue.yml`.
 
 The nightly copy on `main` is IceWhale's work, unedited; [`ReCasaOS/CasaOS-AppManagement`](https://github.com/ReCasaOS/CasaOS-AppManagement) falls back to it when IceWhale's URL stops answering.

@@ -1,0 +1,55 @@
+name: coolercontrol
+services:
+  coolercontrol:
+    image: coolercontrol/coolercontrold:5.2.1 # not the alpine tags: they cannot reach an NVIDIA card
+    container_name: coolercontrol
+    restart: unless-stopped
+    privileged: true # NVIDIA fans can only be set from a privileged container
+    ports:
+      - target: 11987
+        published: "11987"
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: /DATA/AppData/$AppID/config
+        target: /etc/coolercontrol
+    x-casaos:
+      gpu: true # ReCasaOS adds the card when the box has one; the app starts without it otherwise
+      ports:
+        - container: "11987"
+          description:
+            en_us: Web interface
+      volumes:
+        - container: /etc/coolercontrol
+          description:
+            en_us: Settings, fan profiles and the password
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: coolercontrol
+  author: ReCasaOS
+  developer: CoolerControl
+  category: Utilities
+  icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/cooler-control.png
+  thumbnail: ""
+  title:
+    en_us: CoolerControl
+  tagline:
+    en_us: Control the fans of your graphics cards, case and processor
+  description:
+    en_us: |
+      CoolerControl shows the temperatures and fan speeds of the box, and lets you set the fans from a web page: a fixed speed, or a curve that follows a temperature.
+
+      It works with most NVIDIA and AMD graphics cards, with the motherboard fans the Linux kernel can see, and with many USB coolers and fan hubs.
+  tips:
+    before_install:
+      en_us: |
+        - **Open the app right after the install and set its password.** Until you do, anyone on your network can set it instead of you.
+        - **Use a curve that follows the temperature.** Setting a fan turns off its automatic mode, so a fixed speed that is too low can overheat the card. Check the temperatures under load.
+        - **To go back to automatic, stop the app** from the dashboard. If it is killed instead, the fans may keep their last speed until you start it again.
+        - **NVIDIA:** the box needs the NVIDIA driver and the NVIDIA Container Toolkit.
+        - This app has full access to the hardware of the box, which NVIDIA fan control requires.
+  index: /
+  port_map: "11987"
+  scheme: http
