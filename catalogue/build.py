@@ -185,6 +185,9 @@ def mark_tagline(raw, prefix):
     return text.encode()
 
 
+QBITTORRENT_MARK = b"# Changed by ReCasaOS: the WebUI listens on 8181, the published port (ReCasaOS/CasaOS#434).\n"
+
+
 def fix_qbittorrent_port(raw):
     """qBittorrent 5.3 answers 401 when the port in the Host header is not the one its WebUI listens on, so the
     hotio image has to listen on the published port. A template that maps 8181 to 8080 is made 8181 to 8181;
@@ -194,7 +197,7 @@ def fix_qbittorrent_port(raw):
              (rb"\n( +)(PGID: \$PGID\r?\n)", rb"\n\1WEBUI_PORTS: 8181/tcp\n\1\2"))
     if not (re.search(rb"image: ghcr\.io/hotio/qbittorrent:", raw) and re.search(rb'published: "8181"', raw)) or b"WEBUI_PORTS" in raw:
         return raw
-    text = b"# Changed by ReCasaOS: the WebUI listens on 8181, the published port (ReCasaOS/CasaOS#434).\n" + raw
+    text = QBITTORRENT_MARK + raw
     for pattern, repl in edits:
         text, n = re.subn(pattern, repl, text)
         if n != 1:
@@ -243,9 +246,10 @@ def merge(sources, loaded, previous, check_image, min_ratio=0.9, min_apps=250):
         else:
             if "tagline_prefix" in src:
                 raw = mark_tagline(raw, src["tagline_prefix"])
-            if doc["name"] == "qbittorrent" and (fixed := fix_qbittorrent_port(raw)) != raw:
-                raw = fixed
-                patched.append(doc["name"])
+            if doc["name"] == "qbittorrent":
+                raw = fix_qbittorrent_port(raw)
+                if raw.startswith(QBITTORRENT_MARK):  # also a fixed file carried over from the previous build
+                    patched.append(doc["name"])
             apps[doc["name"]] = {"source": src["id"], "raw": raw, "category": doc["x-casaos"].get("category")}
 
     prev_count = len(prev_apps)

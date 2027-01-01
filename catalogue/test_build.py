@@ -115,6 +115,8 @@ class Merge(unittest.TestCase):
         self.assertEqual(doc["x-casaos"]["port_map"], "8181")
         self.assertEqual(rep["patched"], ["qbittorrent"])
         fixed = files["Apps/qbittorrent/docker-compose.yml"]
+        prev = {"manifest": {"apps": [{"id": "qbittorrent", "source": "a"}]}, "files": files}
+        self.assertEqual(self.run_merge({"a": None}, prev)[1]["patched"], ["qbittorrent"])
         for other in (fixed, raw.replace(b"hotio", b"linuxserver"), raw.replace(b'"8181"', b'"8080"'),
                       raw.replace(b"PGID: $PGID", b"- PGID=$PGID")):
             self.assertEqual(build.fix_qbittorrent_port(other), other)
