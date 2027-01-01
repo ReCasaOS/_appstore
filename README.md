@@ -30,7 +30,7 @@ At the first build (2026-11-04): **320 apps** from 326 candidates.
 | 4 | [ReCasaOS/big-bear-casaos](https://github.com/ReCasaOS/big-bear-casaos) (fork of the dead bigbeartechworld store, stale since 2024-01) | MIT | 61 |
 
 The current count is in the `catalogue` branch's README and in the zip's `catalogue.json` (origin of every app, duplicates resolved, apps dropped and why); `LICENSES/` in the zip holds each source's licence.
-The licence of a source covers its compose files, not the software they install. App compose files are kept as their source ships them, except for the taglines of a source with a `tagline_prefix` (Big Bear: "[Not updated since 2024]"), so icons and screenshots are still served from the source's own repository.
+The licence of a source covers its compose files, not the software they install. App compose files are kept as their source ships them, except for the taglines of a source with a `tagline_prefix` (Big Bear: "[Not updated since 2024]") and for qBittorrent, whose WebUI is made to listen on its published port 8181 (it answers 401 otherwise; `fix_qbittorrent_port` in `catalogue/build.py`), so icons and screenshots are still served from the source's own repository.
 
 Not used: `jborgwardt/appstore` is in Umbrel's format and carries no licence, so it can be neither merged as it is nor redistributed.
 
