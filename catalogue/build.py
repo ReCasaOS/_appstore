@@ -185,26 +185,6 @@ def mark_tagline(raw, prefix):
     return text.encode()
 
 
-QBITTORRENT_MARK = b"# Changed by ReCasaOS: the WebUI listens on 8181, the published port (ReCasaOS/CasaOS#434).\n"
-
-
-def fix_qbittorrent_port(raw):
-    """qBittorrent 5.3 answers 401 when the port in the Host header is not the one its WebUI listens on, so the
-    hotio image has to listen on the published port. A template that maps 8181 to 8080 is made 8181 to 8181;
-    any other file, and one where an edit does not apply exactly once, is returned as it was."""
-    edits = ((rb"(\btarget: )8080\b", rb"\g<1>8181"),
-             (rb'(\bcontainer: )"8080"', rb'\g<1>"8181"'),
-             (rb"\n( +)(PGID: \$PGID\r?\n)", rb"\n\1WEBUI_PORTS: 8181/tcp\n\1\2"))
-    if not (re.search(rb"image: ghcr\.io/hotio/qbittorrent:", raw) and re.search(rb'published: "8181"', raw)) or b"WEBUI_PORTS" in raw:
-        return raw
-    text = QBITTORRENT_MARK + raw
-    for pattern, repl in edits:
-        text, n = re.subn(pattern, repl, text)
-        if n != 1:
-            return raw
-    return text
-
-
 def merge(sources, loaded, previous, check_image, min_ratio=0.9, min_apps=250):
     """-> (files {path: bytes}, report). `loaded` {source id: find_apps() result or None}; `previous` the last
     published catalogue as {"manifest": dict, "files": {path: bytes}} or None."""
@@ -233,7 +213,7 @@ def merge(sources, loaded, previous, check_image, min_ratio=0.9, min_apps=250):
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
         verdict = dict(zip(refs, pool.map(check_image, refs)))
 
-    apps, overridden, patched = {}, {}, []
+    apps, overridden = {}, {}
     for src, doc, raw in parsed:
         bad = [r for r in (s["image"] for s in doc["services"].values()) if verdict[r] in ("missing", "invalid")]
         twin = src.get("duplicates", {}).get(doc["name"])
@@ -246,10 +226,6 @@ def merge(sources, loaded, previous, check_image, min_ratio=0.9, min_apps=250):
         else:
             if "tagline_prefix" in src:
                 raw = mark_tagline(raw, src["tagline_prefix"])
-            if doc["name"] == "qbittorrent":
-                raw = fix_qbittorrent_port(raw)
-                if raw.startswith(QBITTORRENT_MARK):  # also a fixed file carried over from the previous build
-                    patched.append(doc["name"])
             apps[doc["name"]] = {"source": src["id"], "raw": raw, "category": doc["x-casaos"].get("category")}
 
     prev_count = len(prev_apps)
@@ -272,7 +248,7 @@ def merge(sources, loaded, previous, check_image, min_ratio=0.9, min_apps=250):
         "sources": [{**{k: s[k] for k in ("id", "name", "url", "licence")}, "status": status[s["id"]],
                      "apps": sum(a["source"] == s["id"] for a in apps.values())} for s in sources],
         "apps": [{"id": i, "source": a["source"]} for i, a in sorted(apps.items())],
-        "overridden": overridden, "dropped": dropped, "patched": patched,
+        "overridden": overridden, "dropped": dropped,
     }
     return files, report
 
@@ -282,12 +258,11 @@ def readme(report):
     kept = {a["id"]: a["source"] for a in report["apps"]}
     dup = "\n".join(f"- `{i}`: kept from `{kept[i]}`, also in {', '.join(f'`{x}`' for x in v)}" for i, v in sorted(report["overridden"].items())) or "- none"
     drop = "\n".join(f"- `{d['id']}` ({d['source']}): {d['reason']}" for d in report["dropped"]) or "- none"
-    fixes = "\n".join(f"- `{i}`: the WebUI listens on the published port 8181, or qBittorrent answers 401" for i in report["patched"]) or "- none"
     return f"""# ReCasaOS app catalogue
 
 **{len(report['apps'])} apps**, merged from the sources below by `catalogue/build.py` and rebuilt every night.
 `store/recasaos.zip` is the store a ReCasaOS box fetches. Apps keep their upstream compose file unchanged,
-except that the tagline of an app from a source no longer updated says so, and for the ports fixed below;
+except that the tagline of an app from a source no longer updated says so;
 `catalogue.json` records the origin of each one and `LICENSES/` holds each source's licence text.
 The licence of a source covers its compose files, not the software they install.
 
@@ -298,9 +273,6 @@ The licence of a source covers its compose files, not the software they install.
 When two sources ship the same app id, the one higher in the table wins. An app is dropped when its compose
 file is invalid, needs values generated at install that a box cannot generate yet, or a registry
 says one of its images does not exist, or a source above has the same software.
-
-## Changed here ({len(report['patched'])})
-{fixes}
 
 ## Duplicates resolved ({len(report['overridden'])})
 {dup}

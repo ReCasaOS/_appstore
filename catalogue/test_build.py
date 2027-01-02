@@ -102,25 +102,6 @@ class Merge(unittest.TestCase):
         utf16 = (head + "  tagline:\n    en_us: Hello\n").encode("utf-16")
         self.assertEqual(build.mark_tagline(utf16, "[Old] "), utf16)
 
-    def test_qbittorrent_webui_listens_on_the_published_port(self):
-        raw = (b'name: qbittorrent\nservices:\n  qbittorrent:\n    environment:\n      PGID: $PGID\n'
-               b'    image: ghcr.io/hotio/qbittorrent:release-5.3.2\n    ports:\n      - target: 8080\n        published: "8181"\n'
-               b'    x-casaos:\n      ports:\n        - container: "8080"\nx-casaos:\n  main: qbittorrent\n  port_map: "8181"\n')
-        files, rep = self.run_merge({"a": {"apps": {"qBittorrent": raw}}})
-        doc = build.yaml.safe_load(files["Apps/qbittorrent/docker-compose.yml"])
-        svc = doc["services"]["qbittorrent"]
-        self.assertEqual(svc["ports"], [{"target": 8181, "published": "8181"}])
-        self.assertEqual(svc["environment"], {"PGID": "$PGID", "WEBUI_PORTS": "8181/tcp"})
-        self.assertEqual(svc["x-casaos"]["ports"], [{"container": "8181"}])
-        self.assertEqual(doc["x-casaos"]["port_map"], "8181")
-        self.assertEqual(rep["patched"], ["qbittorrent"])
-        fixed = files["Apps/qbittorrent/docker-compose.yml"]
-        prev = {"manifest": {"apps": [{"id": "qbittorrent", "source": "a"}]}, "files": files}
-        self.assertEqual(self.run_merge({"a": None}, prev)[1]["patched"], ["qbittorrent"])
-        for other in (fixed, raw.replace(b"hotio", b"linuxserver"), raw.replace(b'"8181"', b'"8080"'),
-                      raw.replace(b"PGID: $PGID", b"- PGID=$PGID")):
-            self.assertEqual(build.fix_qbittorrent_port(other), other)
-
     def test_floor_is_refused(self):
         with self.assertRaises(build.Refused):
             self.run_merge({"a": src(("x", {}))}, min_apps=2)
